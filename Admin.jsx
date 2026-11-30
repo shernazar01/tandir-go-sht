@@ -181,6 +181,20 @@ export default function Admin() {
   const [pageNumber, setPageNumber] = useState(1);
   const [updatingId, setUpdatingId] = useState(null);
   const [mobileMenu, setMobileMenu] = useState(false);
+  useEffect(() => {
+  if (mobileMenu) {
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+  } else {
+    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
+  }
+
+  return () => {
+    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
+  };
+}, [mobileMenu]);
 
   async function loadOrders() {
     setRefreshing(true);
