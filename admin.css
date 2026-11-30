@@ -1741,3 +1741,62 @@ select {
     animation-iteration-count: 1 !important;
   }
 }
+/* MOBIL EKRAN TUZATISHLARI */
+@media (max-width: 760px) {
+  body,
+  html {
+    overscroll-behavior: none;
+  }
+
+  .admin-sidebar {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .main-topbar .topbar-refresh {
+    width: 37px !important;
+    min-width: 37px !important;
+    max-width: 37px !important;
+    height: 37px !important;
+    min-height: 37px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: grid !important;
+    place-items: center !important;
+    flex: 0 0 37px !important;
+    line-height: 1 !important;
+    font-size: 19px !important;
+  }
+
+  .welcome-row {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+  }
+
+  .welcome-row .secondary-button {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: max-content !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    flex: 0 0 auto !important;
+  }
+
+  .mobile-menu-button {
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    flex: 0 0 40px !important;
+  }
+}
