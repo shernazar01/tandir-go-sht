@@ -1,409 +1,470 @@
 
-import { useEffect, useMemo, useState } from 'react';
-import { supabase } from './supabase';
-import './admin.css';
-
-const ADMIN_ID = '7cec38b5-4892-43e0-b20c-db7cdada1d9f';
-
-const statuses = {
-  new: 'Yangi',
-  accepted: 'Qabul qilindi',
-  preparing: 'Tayyorlanmoqda',
-  ready: 'Tayyor',
-  delivered: 'Yetkazildi',
-  cancelled: 'Bekor qilindi'
-};
-
-const tabs = [
-  { value: 'all', label: 'Barcha buyurtmalar' },
-  { value: 'new', label: 'Yangi' },
-  { value: 'accepted', label: 'Qabul qilindi' },
-  { value: 'preparing', label: 'Tayyorlanmoqda' },
-  { value: 'ready', label: 'Tayyor' },
-  { value: 'delivered', label: 'Yetkazildi' },
-  { value: 'cancelled', label: 'Bekor qilindi' }
-];
-
-function getDateStart(days) {
-  if (days === 'all') return null;
-
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-
-  if (days === 'today') return date;
-
-  date.setDate(date.getDate() - Number(days) + 1);
-  return date;
+* {
+  box-sizing: border-box;
 }
 
-export default function Admin() {
-  const [session, setSession] = useState(null);
-  const [email, setEmail] = useState('oshernazar@gmail.com');
-  const [password, setPassword] = useState('');
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState('all');
-  const [period, setPeriod] = useState('today');
-  const [updatingId, setUpdatingId] = useState(null);
+.admin-page {
+  min-height: 100vh;
+  padding: 25px;
+  background: #101010;
+  color: #f5f5f5;
+  font-family: Arial, sans-serif;
+}
 
-  async function loadOrders() {
-    setRefreshing(true);
-    setError('');
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #49391d;
+  padding-bottom: 20px;
+}
 
-    const { data, error } = await supabase
-      .from('orders')
-      .select('*')
-      .order('created_at', { ascending: false });
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
 
-    if (error) {
-      setError('Buyurtmalarni yuklashda xatolik: ' + error.message);
-    } else {
-      setOrders(data || []);
-    }
+.admin-logo {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  background: #d5a83c;
+  color: #17120a;
+  border-radius: 12px;
+  font-weight: 900;
+  font-size: 19px;
+}
 
-    setRefreshing(false);
+.admin-header h1,
+.admin-login h1 {
+  margin: 0;
+  color: #e5b84b;
+  letter-spacing: 1px;
+}
+
+.admin-brand p,
+.admin-top p {
+  color: #999;
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.admin-page button {
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.logout-button,
+.refresh-button {
+  padding: 11px 17px;
+  border: 1px solid #735b2c;
+  border-radius: 8px;
+  color: #e5b84b;
+  background: #1b1b1b;
+}
+
+.admin-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin: 28px 0 20px;
+}
+
+.admin-top h2,
+.admin-list-heading h2 {
+  margin: 0;
+  color: #f0c75b;
+}
+
+.admin-top-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.period-select,
+.admin-page input,
+.admin-page select {
+  padding: 12px;
+  border: 1px solid #554421;
+  border-radius: 8px;
+  background: #1b1b1b;
+  color: white;
+  font-size: 14px;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(120px, 1fr));
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.stat-card {
+  min-height: 95px;
+  padding: 17px;
+  border: 1px solid #40341f;
+  border-radius: 12px;
+  background: #1a1a1a;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.stat-card span {
+  color: #aaa;
+  font-size: 13px;
+}
+
+.stat-card strong {
+  color: #e5b84b;
+  font-size: 27px;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 9px;
+  overflow-x: auto;
+  padding: 5px 2px 15px;
+  border-bottom: 1px solid #40341f;
+}
+
+.admin-tabs button {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 15px;
+  border: 1px solid #40341f;
+  border-radius: 9px;
+  background: #1b1b1b;
+  color: #bbb;
+}
+
+.admin-tabs button.active {
+  background: #d5a83c;
+  color: #17120a;
+  border-color: #d5a83c;
+}
+
+.admin-tabs button span {
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.admin-list-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 22px 0 16px;
+}
+
+.admin-list-heading span {
+  color: #999;
+  font-size: 13px;
+}
+
+.admin-orders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.admin-order {
+  min-width: 0;
+  padding: 19px;
+  background: #1a1a1a;
+  border: 1px solid #49391d;
+  border-radius: 13px;
+}
+
+.order-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #393027;
+}
+
+.order-number {
+  color: #a58a55;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.order-card-top h3 {
+  margin: 8px 0 0;
+  color: #f2d28b;
+  font-size: 19px;
+}
+
+.status-badge {
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: bold;
+  text-align: center;
+  background: #292929;
+  color: #e5b84b;
+}
+
+.status-new {
+  background: #473718;
+  color: #f5c75c;
+}
+
+.status-accepted {
+  background: #263c50;
+  color: #8dc9ff;
+}
+
+.status-preparing {
+  background: #49351e;
+  color: #ffc477;
+}
+
+.status-ready {
+  background: #25442e;
+  color: #91e5a4;
+}
+
+.status-delivered {
+  background: #263e39;
+  color: #8de0c4;
+}
+
+.status-cancelled {
+  background: #482727;
+  color: #ff9999;
+}
+
+.order-info {
+  padding: 12px 0;
+}
+
+.order-info p {
+  color: #ddd;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.order-info p span {
+  color: #a58a55;
+}
+
+.order-products {
+  padding: 12px 0;
+  border-top: 1px solid #393027;
+  border-bottom: 1px solid #393027;
+}
+
+.order-products h4 {
+  margin: 0 0 10px;
+  color: #e5b84b;
+}
+
+.product-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  color: #ddd;
+  font-size: 13px;
+}
+
+.product-row strong {
+  color: #e5b84b;
+}
+
+.order-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 0;
+}
+
+.order-total span {
+  color: #aaa;
+  font-size: 13px;
+}
+
+.order-total strong {
+  color: #f0c75b;
+  font-size: 17px;
+}
+
+.order-status-control label {
+  display: block;
+  color: #c6a75d;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.order-status-control select {
+  width: 100%;
+}
+
+.order-status-control small {
+  display: block;
+  margin-top: 6px;
+  color: #aaa;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.admin-actions a {
+  flex: 1;
+  padding: 12px;
+  border-radius: 8px;
+  background: #d5a83c;
+  color: #17120a;
+  text-align: center;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.admin-actions a:hover,
+.refresh-button:hover,
+.logout-button:hover {
+  background: #f0c75b;
+  color: #17120a;
+}
+
+.admin-empty {
+  padding: 55px 15px;
+  text-align: center;
+  background: #1a1a1a;
+  border: 1px dashed #554421;
+  border-radius: 12px;
+}
+
+.admin-empty h3 {
+  color: #e5b84b;
+}
+
+.admin-empty p {
+  color: #999;
+}
+
+.admin-error {
+  color: #ff7777;
+  overflow-wrap: anywhere;
+}
+
+.admin-alert {
+  padding: 12px;
+  background: #351d1d;
+  border-radius: 8px;
+}
+
+.admin-loading {
+  text-align: center;
+  padding: 100px 20px;
+  color: #e5b84b;
+}
+
+.admin-login-page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-login {
+  width: 100%;
+  max-width: 400px;
+  padding: 30px;
+  background: #1b1b1b;
+  border: 1px solid #b88a35;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-login .admin-logo {
+  margin: 0 auto;
+}
+
+.admin-login h1,
+.admin-login p {
+  text-align: center;
+}
+
+.admin-login p {
+  color: #aaa;
+}
+
+.admin-login input {
+  width: 100%;
+}
+
+.gold-button {
+  padding: 13px;
+  border: none;
+  border-radius: 8px;
+  background: #d5a83c;
+  color: #17120a;
+}
+
+@media (max-width: 900px) {
+  .admin-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-page {
+    padding: 14px;
   }
 
-  useEffect(() => {
-    let mounted = true;
-
-    async function checkSession() {
-      const { data } = await supabase.auth.getSession();
-      const current = data.session;
-
-      if (!mounted) return;
-
-      if (current?.user.id === ADMIN_ID) {
-        setSession(current);
-        await loadOrders();
-      } else if (current) {
-        await supabase.auth.signOut();
-      }
-
-      if (mounted) setLoading(false);
-    }
-
-    checkSession();
-
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, current) => {
-        if (!mounted) return;
-
-        if (current?.user.id === ADMIN_ID) {
-          setSession(current);
-        } else {
-          setSession(null);
-        }
-      }
-    );
-
-    return () => {
-      mounted = false;
-      listener.subscription.unsubscribe();
-    };
-  }, []);
-
-  async function login(e) {
-    e.preventDefault();
-    setError('');
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (error) {
-      setError('Kirish amalga oshmadi: ' + error.message);
-      return;
-    }
-
-    if (data.user.id !== ADMIN_ID) {
-      await supabase.auth.signOut();
-      setError('Bu hisob admin uchun ruxsatga ega emas.');
-      return;
-    }
-
-    setSession(data.session);
-    await loadOrders();
+  .admin-header h1 {
+    font-size: 17px;
   }
 
-  async function updateStatus(id, status) {
-    setUpdatingId(id);
-    setError('');
-
-    const { error } = await supabase
-      .from('orders')
-      .update({ status })
-      .eq('id', id);
-
-    if (error) {
-      setError('Holatni o‘zgartirib bo‘lmadi: ' + error.message);
-      setUpdatingId(null);
-      return;
-    }
-
-    setOrders(previous =>
-      previous.map(order =>
-        order.id === id ? { ...order, status } : order
-      )
-    );
-
-    setUpdatingId(null);
+  .admin-logo {
+    width: 40px;
+    height: 40px;
   }
 
-  async function logout() {
-    await supabase.auth.signOut();
-    setSession(null);
-    setOrders([]);
+  .admin-top {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
-  const periodOrders = useMemo(() => {
-    const start = getDateStart(period);
-
-    if (!start) return orders;
-
-    return orders.filter(order =>
-      new Date(order.created_at) >= start
-    );
-  }, [orders, period]);
-
-  const visibleOrders = periodOrders.filter(order =>
-    activeTab === 'all' || order.status === activeTab
-  );
-
-  const countFor = status =>
-    periodOrders.filter(order => order.status === status).length;
-
-  if (loading) {
-    return (
-      <main className="admin-page">
-        <div className="admin-loading">Yuklanmoqda...</div>
-      </main>
-    );
+  .admin-top-actions {
+    width: 100%;
   }
 
-  if (!session) {
-    return (
-      <main className="admin-page admin-login-page">
-        <form className="admin-login" onSubmit={login}>
-          <div className="admin-logo">TG</div>
-          <h1>TANDIR ADMIN</h1>
-          <p>Admin panelga kirish</p>
-
-          <input
-            type="email"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-            placeholder="Email"
-            required
-          />
-
-          <input
-            type="password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            placeholder="Parol"
-            required
-          />
-
-          <button type="submit" className="gold-button">
-            Kirish
-          </button>
-
-          {error && <p className="admin-error">{error}</p>}
-        </form>
-      </main>
-    );
+  .period-select,
+  .refresh-button {
+    flex: 1;
+    min-width: 0;
   }
 
-  return (
-    <main className="admin-page">
-      <header className="admin-header">
-        <div>
-          <div className="admin-brand">
-            <span className="admin-logo">TG</span>
-            <div>
-              <h1>TANDIR ADMIN</h1>
-              <p>Buyurtmalar boshqaruvi</p>
-            </div>
-          </div>
-        </div>
+  .admin-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
 
-        <button className="logout-button" onClick={logout}>
-          Chiqish
-        </button>
-      </header>
+  .admin-orders {
+    grid-template-columns: 1fr;
+  }
 
-      {error && <p className="admin-error admin-alert">{error}</p>}
+  .admin-order {
+    padding: 15px;
+  }
 
-      <section className="admin-top">
-        <div>
-          <h2>Buyurtmalar</h2>
-          <p>Barcha buyurtmalarni shu yerdan boshqaring</p>
-        </div>
-
-        <div className="admin-top-actions">
-          <select
-            className="period-select"
-            value={period}
-            onChange={e => setPeriod(e.target.value)}
-          >
-            <option value="today">Bugungi</option>
-            <option value="7">Oxirgi 7 kun</option>
-            <option value="30">Oxirgi 30 kun</option>
-            <option value="all">Barcha vaqt</option>
-          </select>
-
-          <button
-            className="refresh-button"
-            onClick={loadOrders}
-            disabled={refreshing}
-          >
-            {refreshing ? 'Yuklanmoqda...' : '↻ Yangilash'}
-          </button>
-        </div>
-      </section>
-
-      <section className="admin-stats">
-        <div className="stat-card stat-total">
-          <span>Jami buyurtmalar</span>
-          <strong>{periodOrders.length}</strong>
-        </div>
-
-        <div className="stat-card stat-new">
-          <span>Yangi</span>
-          <strong>{countFor('new')}</strong>
-        </div>
-
-        <div className="stat-card stat-accepted">
-          <span>Qabul qilindi</span>
-          <strong>{countFor('accepted')}</strong>
-        </div>
-
-        <div className="stat-card stat-preparing">
-          <span>Tayyorlanmoqda</span>
-          <strong>{countFor('preparing')}</strong>
-        </div>
-
-        <div className="stat-card stat-ready">
-          <span>Tayyor</span>
-          <strong>{countFor('ready')}</strong>
-        </div>
-
-        <div className="stat-card stat-delivered">
-          <span>Yetkazildi</span>
-          <strong>{countFor('delivered')}</strong>
-        </div>
-      </section>
-
-      <nav className="admin-tabs">
-        {tabs.map(tab => (
-          <button
-            key={tab.value}
-            className={activeTab === tab.value ? 'active' : ''}
-            onClick={() => setActiveTab(tab.value)}
-          >
-            {tab.label}
-            <span>
-              {tab.value === 'all'
-                ? periodOrders.length
-                : countFor(tab.value)}
-            </span>
-          </button>
-        ))}
-      </nav>
-
-      <section className="admin-list-heading">
-        <h2>
-          {tabs.find(tab => tab.value === activeTab)?.label}
-        </h2>
-        <span>{visibleOrders.length} ta buyurtma</span>
-      </section>
-
-      {visibleOrders.length === 0 ? (
-        <div className="admin-empty">
-          <div>□</div>
-          <h3>Buyurtmalar topilmadi</h3>
-          <p>Bu bo‘limda hozircha buyurtma mavjud emas.</p>
-        </div>
-      ) : (
-        <section className="admin-orders">
-          {visibleOrders.map(order => (
-            <article className="admin-order" key={order.id}>
-              <div className="order-card-top">
-                <div>
-                  <span className="order-number">
-                    BUYURTMA #{String(order.id).slice(0, 8)}
-                  </span>
-                  <h3>{order.customer_name}</h3>
-                </div>
-
-                <span className={`status-badge status-${order.status}`}>
-                  {statuses[order.status] || order.status}
-                </span>
-              </div>
-
-              <div className="order-info">
-                <p><span>Telefon:</span> {order.phone}</p>
-                <p><span>Manzil:</span> {order.address || 'Olib ketish'}</p>
-                <p><span>Izoh:</span> {order.note || 'Yo‘q'}</p>
-                <p>
-                  <span>Sana:</span>{' '}
-                  {new Date(order.created_at).toLocaleString('uz-UZ')}
-                </p>
-              </div>
-
-              <div className="order-products">
-                <h4>Mahsulotlar</h4>
-                {(Array.isArray(order.products) ? order.products : []).map(
-                  (item, index) => (
-                    <div className="product-row" key={index}>
-                      <span>{item.name || item.title || item.id}</span>
-                      <strong>× {item.qty || item.quantity || 1}</strong>
-                    </div>
-                  )
-                )}
-              </div>
-
-              <div className="order-total">
-                <span>Jami summa</span>
-                <strong>
-                  {Number(order.total).toLocaleString('uz-UZ')} so‘m
-                </strong>
-              </div>
-
-              <div className="order-status-control">
-                <label>Buyurtma holatini o‘zgartirish</label>
-                <select
-                  value={order.status}
-                  disabled={updatingId === order.id}
-                  onChange={e => updateStatus(order.id, e.target.value)}
-                >
-                  {Object.entries(statuses).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
-                </select>
-                {updatingId === order.id && (
-                  <small>Saqlanmoqda...</small>
-                )}
-              </div>
-
-              <div className="admin-actions">
-                <a href={`tel:${order.phone}`}>☎ Qo‘ng‘iroq</a>
-                <a
-                  href={`sms:${order.phone}?body=${encodeURIComponent(
-                    `Assalomu alaykum, ${order.customer_name}! Jarqo‘rg‘on Tandir Go‘shtidan sizga murojaat qilyapmiz. Buyurtmangiz holati: ${statuses[order.status] || order.status}. Rahmat!`
-                  )}`}
-                >
-                  SMS
-                </a>
-              </div>
-            </article>
-          ))}
-        </section>
-      )}
-    </main>
-  );
+  .admin-tabs button {
+    padding: 10px 12px;
+  }
 }
