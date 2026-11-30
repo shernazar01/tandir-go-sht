@@ -127,9 +127,74 @@ export default function Admin() {
 
   const pageSize = 20;
 
-  async function loadOrders() {
-    setRefreshing(true);
-    setError('');
+  
+async function loadOrders() {
+  setRefreshing(true);
+  setError('');
+
+  try {
+    let range = getPeriodRange(period);
+
+    if (
+      period === 'custom' &&
+      customStart &&
+      customEnd &&
+      customStart > customEnd
+    ) {
+      setError('Tugash sanasi boshlanish sanasidan oldin bo‘lishi mumkin emas.');
+      setRefreshing(false);
+      return;
+    }
+
+    let allOrders = [];
+    let offset = 0;
+    const batchSize = 1000;
+    let hasMore = true;
+
+    while (hasMore) {
+      let query = supabase
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(offset, offset + batchSize - 1);
+
+      if (period === 'custom') {
+        if (customStart) {
+          query = query.gte(
+            'created_at',
+            new Date(`${customStart}T00:00:00`).toISOString()
+          );
+        }
+
+        if (customEnd) {
+          const end = new Date(`${customEnd}T00:00:00`);
+          end.setDate(end.getDate() + 1);
+          query = query.lt('created_at', end.toISOString());
+        }
+      } else if (range) {
+        query = query
+          .gte('created_at', range.start.toISOString())
+          .lt('created_at', range.end.toISOString());
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+
+      allOrders = allOrders.concat(data || []);
+
+      hasMore = (data || []).length === batchSize;
+      offset += batchSize;
+    }
+
+    setOrders(allOrders);
+  } catch (error) {
+    setError('Buyurtmalarni yuklashda xatolik: ' + error.message);
+  } finally {
+    setRefreshing(false);
+  }
+}
+
 
     let query = supabase
       .from('orders')
