@@ -14,7 +14,14 @@ const statuses = {
   cancelled: 'Bekor qilindi'
 };
 
-const statusOrder = ['new', 'accepted', 'preparing', 'ready', 'delivered', 'cancelled'];
+const statusOrder = [
+  'new',
+  'accepted',
+  'preparing',
+  'ready',
+  'delivered',
+  'cancelled'
+];
 
 const navigation = [
   { id: 'dashboard', label: 'Bosh sahifa', icon: '⌂' },
@@ -22,6 +29,9 @@ const navigation = [
   { id: 'kitchen', label: 'Oshxona ekrani', icon: '♨' },
   { id: 'reports', label: 'Hisobotlar', icon: '▥' }
 ];
+
+const pageSize = 20;
+const batchSize = 1000;
 
 function startOfDay(date) {
   const result = new Date(date);
@@ -80,8 +90,6 @@ function getPeriodRange(period) {
     return { start, end: tomorrow };
   }
 
-  if (period === 'custom') return null;
-
   return null;
 }
 
@@ -107,142 +115,139 @@ function getProductQty(item) {
   return item.qty || item.quantity || 1;
 }
 
+function getLocalDateStart(value) {
+  return new Date(`${value}T00:00:00`);
+}
+
+function getLocalDateEnd(value) {
+  const end = getLocalDateStart(value);
+  end.setDate(end.getDate() + 1);
+  return end;
+}
+
+async function fetchAllOrders(start, end) {
+  let allOrders = [];
+  let offset = 0;
+  let hasMore = true;
+
+  while (hasMore) {
+    let query = supabase
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .range(offset, offset + batchSize - 1);
+
+    if (start) {
+      query = query.gte('created_at', start.toISOString());
+    }
+
+    if (end) {
+      query = query.lt('created_at', end.toISOString());
+    }
+
+    const { data, error } = await query;
+
+    if (error) throw error;
+
+    const batch = data || [];
+    allOrders = allOrders.concat(batch);
+
+    hasMore = batch.length === batchSize;
+    offset += batchSize;
+  }
+
+  return allOrders;
+}
+
 export default function Admin() {
   const [session, setSession] = useState(null);
   const [email, setEmail] = useState('oshernazar@gmail.com');
   const [password, setPassword] = useState('');
+
   const [orders, setOrders] = useState([]);
+  const [todayStats, setTodayStats] = useState([]);
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+
   const [page, setPage] = useState('dashboard');
   const [period, setPeriod] = useState('today');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
+
   const [activeStatus, setActiveStatus] = useState('all');
   const [search, setSearch] = useState('');
   const [pageNumber, setPageNumber] = useState(1);
   const [updatingId, setUpdatingId] = useState(null);
   const [mobileMenu, setMobileMenu] = useState(false);
 
-  const pageSize = 20;
+  async function loadOrders() {
+    setRefreshing(true);
+    setError('');
 
-  
-async function loadOrders() {
-  setRefreshing(true);
-  setError('');
-
-  try {
-    let range = getPeriodRange(period);
-
-    if (
-      period === 'custom' &&
-      customStart &&
-      customEnd &&
-      customStart > customEnd
-    ) {
-      setError('Tugash sanasi boshlanish sanasidan oldin bo‘lishi mumkin emas.');
-      setRefreshing(false);
-      return;
-    }
-
-    let allOrders = [];
-    let offset = 0;
-    const batchSize = 1000;
-    let hasMore = true;
-
-    while (hasMore) {
-      let query = supabase
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .range(offset, offset + batchSize - 1);
+    try {
+      let start = null;
+      let end = null;
 
       if (period === 'custom') {
-        if (customStart) {
-          query = query.gte(
-            'created_at',
-            new Date(`${customStart}T00:00:00`).toISOString()
+        if (
+          customStart &&
+          customEnd &&
+          customStart > customEnd
+        ) {
+          throw new Error(
+            'Tugash sanasi boshlanish sanasidan oldin bo‘lishi mumkin emas.'
           );
         }
 
-        if (customEnd) {
-          const end = new Date(`${customEnd}T00:00:00`);
-          end.setDate(end.getDate() + 1);
-          query = query.lt('created_at', end.toISOString());
+        if (customStart) start = getLocalDateStart(customStart);
+        if (customEnd) end = getLocalDateEnd(customEnd);
+      } else {
+        const range = getPeriodRange(period);
+        if (range) {
+          start = range.start;
+          end = range.end;
         }
-      } else if (range) {
-        query = query
-          .gte('created_at', range.start.toISOString())
-          .lt('created_at', range.end.toISOString());
       }
 
-      const { data, error } = await query;
+      const [selectedOrders, todayOrders] = await Promise.all([
+        fetchAllOrders(start, end),
+        fetchAllOrders(
+          startOfDay(new Date()),
+          (() => {
+            const tomorrow = startOfDay(new Date());
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            return tomorrow;
+          })()
+        )
+      ]);
 
-      if (error) throw error;
-
-      allOrders = allOrders.concat(data || []);
-
-      hasMore = (data || []).length === batchSize;
-      offset += batchSize;
+      setOrders(selectedOrders);
+      setTodayStats(todayOrders);
+    } catch (err) {
+      setError('Buyurtmalarni yuklashda xatolik: ' + err.message);
+    } finally {
+      setRefreshing(false);
     }
-
-    setOrders(allOrders);
-  } catch (error) {
-    setError('Buyurtmalarni yuklashda xatolik: ' + error.message);
-  } finally {
-    setRefreshing(false);
-  }
-}
-
-
-    let query = supabase
-      .from('orders')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    let range = getPeriodRange(period);
-
-    if (period === 'custom') {
-      if (customStart) {
-        query = query.gte(
-          'created_at',
-          new Date(`${customStart}T00:00:00`).toISOString()
-        );
-      }
-
-      if (customEnd) {
-        const end = new Date(`${customEnd}T00:00:00`);
-        end.setDate(end.getDate() + 1);
-        query = query.lt('created_at', end.toISOString());
-      }
-    } else if (range) {
-      query = query
-        .gte('created_at', range.start.toISOString())
-        .lt('created_at', range.end.toISOString());
-    }
-
-    const { data, error } = await query;
-
-    if (error) {
-      setError('Buyurtmalarni yuklashda xatolik: ' + error.message);
-    } else {
-      setOrders(data || []);
-    }
-
-    setRefreshing(false);
   }
 
   useEffect(() => {
     let mounted = true;
 
     async function checkSession() {
-      const { data } = await supabase.auth.getSession();
-      const current = data.session;
+      const { data, error: sessionError } =
+        await supabase.auth.getSession();
 
       if (!mounted) return;
 
-      if (current?.user.id === ADMIN_ID) {
+      if (sessionError) {
+        setError(sessionError.message);
+      }
+
+      const current = data?.session;
+
+      if (current?.user?.id === ADMIN_ID) {
         setSession(current);
       } else if (current) {
         await supabase.auth.signOut();
@@ -257,11 +262,12 @@ async function loadOrders() {
       (_event, current) => {
         if (!mounted) return;
 
-        if (current?.user.id === ADMIN_ID) {
+        if (current?.user?.id === ADMIN_ID) {
           setSession(current);
         } else {
           setSession(null);
           setOrders([]);
+          setTodayStats([]);
         }
       }
     );
@@ -275,6 +281,10 @@ async function loadOrders() {
   useEffect(() => {
     if (session) loadOrders();
   }, [session, period, customStart, customEnd]);
+
+  useEffect(() => {
+    setPageNumber(1);
+  }, [activeStatus, search, period, customStart, customEnd]);
 
   async function login(e) {
     e.preventDefault();
@@ -320,6 +330,12 @@ async function loadOrders() {
       )
     );
 
+    setTodayStats(previous =>
+      previous.map(order =>
+        order.id === id ? { ...order, status } : order
+      )
+    );
+
     setUpdatingId(null);
   }
 
@@ -327,14 +343,18 @@ async function loadOrders() {
     await supabase.auth.signOut();
     setSession(null);
     setOrders([]);
+    setTodayStats([]);
     setPassword('');
+    setMobileMenu(false);
   }
 
   const counts = useMemo(() => {
     const result = { all: orders.length };
 
     statusOrder.forEach(status => {
-      result[status] = orders.filter(order => order.status === status).length;
+      result[status] = orders.filter(
+        order => order.status === status
+      ).length;
     });
 
     return result;
@@ -346,6 +366,16 @@ async function loadOrders() {
         .filter(order => order.status === 'delivered')
         .reduce((sum, order) => sum + Number(order.total || 0), 0),
     [orders]
+  );
+
+  const todayOrders = todayStats;
+
+  const todayRevenue = useMemo(
+    () =>
+      todayStats
+        .filter(order => order.status === 'delivered')
+        .reduce((sum, order) => sum + Number(order.total || 0), 0),
+    [todayStats]
   );
 
   const filteredOrders = useMemo(() => {
@@ -365,28 +395,17 @@ async function loadOrders() {
     });
   }, [orders, activeStatus, search]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
-
-  const paginatedOrders = filteredOrders.slice(
-    (pageNumber - 1) * pageSize,
-    pageNumber * pageSize
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredOrders.length / pageSize)
   );
 
-  useEffect(() => {
-    setPageNumber(1);
-  }, [activeStatus, search, period, customStart, customEnd]);
+  const safePageNumber = Math.min(pageNumber, totalPages);
 
-  const todayOrders = useMemo(() => {
-    const today = startOfDay(new Date());
-
-    return orders.filter(order =>
-      new Date(order.created_at) >= today
-    );
-  }, [orders]);
-
-  const todayRevenue = todayOrders
-    .filter(order => order.status === 'delivered')
-    .reduce((sum, order) => sum + Number(order.total || 0), 0);
+  const paginatedOrders = filteredOrders.slice(
+    (safePageNumber - 1) * pageSize,
+    safePageNumber * pageSize
+  );
 
   const chartData = useMemo(() => {
     const days = [];
@@ -398,30 +417,37 @@ async function loadOrders() {
       const next = new Date(date);
       next.setDate(next.getDate() + 1);
 
-      const dayOrders = orders.filter(order => {
-        const created = new Date(order.created_at);
-        return created >= date && created < next;
-      });
+      const dayOrders = todayStats.length
+        ? todayStats.filter(order => {
+            const created = new Date(order.created_at);
+            return created >= date && created < next;
+          })
+        : [];
 
       days.push({
-        label: date.toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit' }),
-        count: dayOrders.length,
-        revenue: dayOrders
-          .filter(order => order.status === 'delivered')
-          .reduce((sum, order) => sum + Number(order.total || 0), 0)
+        label: date.toLocaleDateString('uz-UZ', {
+          day: '2-digit',
+          month: '2-digit'
+        }),
+        count: dayOrders.length
       });
     }
 
     return days;
-  }, [orders]);
+  }, [todayStats]);
 
-  const maxChartCount = Math.max(1, ...chartData.map(item => item.count));
+  const maxChartCount = Math.max(
+    1,
+    ...chartData.map(item => item.count)
+  );
 
   if (loading) {
     return (
       <main className="admin-page admin-loading-screen">
-        <div className="admin-loader">TANDIR ADMIN</div>
-        <p>Yuklanmoqda...</p>
+        <div>
+          <div className="admin-loader">TANDIR ADMIN</div>
+          <p>Yuklanmoqda...</p>
+        </div>
       </main>
     );
   }
@@ -435,21 +461,25 @@ async function loadOrders() {
           <h1>Admin panel</h1>
           <p>Hisobingizga kiring</p>
 
-          <label>Email</label>
+          <label htmlFor="admin-email">Email</label>
           <input
+            id="admin-email"
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
             placeholder="Email manzilingiz"
+            autoComplete="username"
             required
           />
 
-          <label>Parol</label>
+          <label htmlFor="admin-password">Parol</label>
           <input
+            id="admin-password"
             type="password"
             value={password}
             onChange={e => setPassword(e.target.value)}
             placeholder="Parolingiz"
+            autoComplete="current-password"
             required
           />
 
@@ -464,31 +494,35 @@ async function loadOrders() {
   }
 
   function renderOrderCard(order) {
-    const products = Array.isArray(order.products) ? order.products : [];
+    const products = Array.isArray(order.products)
+      ? order.products
+      : [];
 
     return (
       <article className="order-card" key={order.id}>
         <div className="order-card-heading">
-          <div>
+          <div className="order-customer">
             <span className="order-id">
               #{String(order.id).slice(0, 8)}
             </span>
             <h3>{order.customer_name}</h3>
           </div>
+
           <span className={`status-pill status-${order.status}`}>
             {statuses[order.status] || order.status}
           </span>
         </div>
 
         <div className="order-details">
-          <p><span>Telefon</span>{order.phone}</p>
-          <p><span>Manzil</span>{order.address || 'Olib ketish'}</p>
-          <p><span>Vaqt</span>{formatDate(order.created_at)}</p>
-          <p><span>Izoh</span>{order.note || 'Izoh yo‘q'}</p>
+          <p><span>Telefon</span><b>{order.phone}</b></p>
+          <p><span>Manzil</span><b>{order.address || 'Olib ketish'}</b></p>
+          <p><span>Vaqt</span><b>{formatDate(order.created_at)}</b></p>
+          <p><span>Izoh</span><b>{order.note || 'Izoh yo‘q'}</b></p>
         </div>
 
         <div className="order-items">
           <strong>Buyurtma tarkibi</strong>
+
           {products.map((item, index) => (
             <div className="order-item" key={index}>
               <span>{getProductName(item)}</span>
@@ -515,7 +549,10 @@ async function loadOrders() {
               </option>
             ))}
           </select>
-          {updatingId === order.id && <small>Saqlanmoqda...</small>}
+
+          {updatingId === order.id && (
+            <small>Saqlanmoqda...</small>
+          )}
         </div>
 
         <div className="order-actions">
@@ -541,7 +578,12 @@ async function loadOrders() {
             <h2>Xush kelibsiz!</h2>
             <p>Restoran buyurtmalari va savdolarini kuzating.</p>
           </div>
-          <button className="secondary-button" onClick={loadOrders} disabled={refreshing}>
+
+          <button
+            className="secondary-button"
+            onClick={loadOrders}
+            disabled={refreshing}
+          >
             {refreshing ? 'Yangilanmoqda...' : '↻ Yangilash'}
           </button>
         </div>
@@ -552,26 +594,31 @@ async function loadOrders() {
             <strong>{todayOrders.length}</strong>
             <small>Bugun kelib tushgan</small>
           </div>
+
           <div className="metric-card">
             <span>Yangi buyurtmalar</span>
             <strong>{counts.new || 0}</strong>
-            <small>Ko‘rib chiqish kerak</small>
+            <small>Tanlangan davr bo‘yicha</small>
           </div>
+
           <div className="metric-card">
             <span>Tayyorlanmoqda</span>
             <strong>{counts.preparing || 0}</strong>
             <small>Oshxonada</small>
           </div>
+
           <div className="metric-card">
             <span>Yetkazilganlar</span>
             <strong>{counts.delivered || 0}</strong>
             <small>Tanlangan davr bo‘yicha</small>
           </div>
+
           <div className="metric-card metric-revenue">
             <span>Bugungi tushum</span>
             <strong>{money(todayRevenue)}</strong>
-            <small>Yetkazilgan buyurtmalar</small>
+            <small>Bugun yetkazilgan buyurtmalar</small>
           </div>
+
           <div className="metric-card">
             <span>Davr tushumi</span>
             <strong>{money(deliveredRevenue)}</strong>
@@ -585,7 +632,11 @@ async function loadOrders() {
               <h3>So‘nggi 7 kun</h3>
               <p>Kunlik buyurtmalar soni</p>
             </div>
-            <button className="text-button" onClick={() => setPage('reports')}>
+
+            <button
+              className="text-button"
+              onClick={() => setPage('reports')}
+            >
               Hisobotlar →
             </button>
           </div>
@@ -598,7 +649,12 @@ async function loadOrders() {
                   <div className="chart-track">
                     <div
                       className="chart-bar"
-                      style={{ height: `${Math.max(5, (item.count / maxChartCount) * 100)}%` }}
+                      style={{
+                        height: `${Math.max(
+                          5,
+                          (item.count / maxChartCount) * 100
+                        )}%`
+                      }}
                     />
                   </div>
                   <span>{item.label}</span>
@@ -614,10 +670,14 @@ async function loadOrders() {
               <h3>Yangi buyurtmalar</h3>
               <p>Qabul qilish kutilayotgan buyurtmalar</p>
             </div>
-            <button className="text-button" onClick={() => {
-              setPage('orders');
-              setActiveStatus('new');
-            }}>
+
+            <button
+              className="text-button"
+              onClick={() => {
+                setPage('orders');
+                setActiveStatus('new');
+              }}
+            >
               Barchasini ko‘rish →
             </button>
           </div>
@@ -650,7 +710,12 @@ async function loadOrders() {
             <h2>Barcha buyurtmalar</h2>
             <p>Buyurtmalar holatini kuzating va boshqaring.</p>
           </div>
-          <button className="secondary-button" onClick={loadOrders} disabled={refreshing}>
+
+          <button
+            className="secondary-button"
+            onClick={loadOrders}
+            disabled={refreshing}
+          >
             {refreshing ? 'Yangilanmoqda...' : '↻ Yangilash'}
           </button>
         </div>
@@ -687,11 +752,20 @@ async function loadOrders() {
           <div className="custom-date-panel">
             <label>
               Boshlanish sanasi
-              <input type="date" value={customStart} onChange={e => setCustomStart(e.target.value)} />
+              <input
+                type="date"
+                value={customStart}
+                onChange={e => setCustomStart(e.target.value)}
+              />
             </label>
+
             <label>
               Tugash sanasi
-              <input type="date" value={customEnd} onChange={e => setCustomEnd(e.target.value)} />
+              <input
+                type="date"
+                value={customEnd}
+                onChange={e => setCustomEnd(e.target.value)}
+              />
             </label>
           </div>
         )}
@@ -703,6 +777,7 @@ async function loadOrders() {
           >
             Barchasi <b>{counts.all}</b>
           </button>
+
           {statusOrder.map(status => (
             <button
               key={status}
@@ -716,7 +791,7 @@ async function loadOrders() {
 
         <div className="section-heading results-heading">
           <h3>{filteredOrders.length} ta buyurtma</h3>
-          <span>{pageNumber}-sahifa / {totalPages}</span>
+          <span>{safePageNumber}-sahifa / {totalPages}</span>
         </div>
 
         {paginatedOrders.length === 0 ? (
@@ -733,11 +808,21 @@ async function loadOrders() {
 
         {totalPages > 1 && (
           <div className="pagination">
-            <button disabled={pageNumber === 1} onClick={() => setPageNumber(n => n - 1)}>
+            <button
+              disabled={safePageNumber === 1}
+              onClick={() => setPageNumber(n => Math.max(1, n - 1))}
+            >
               ← Oldingi
             </button>
-            <span>{pageNumber} / {totalPages}</span>
-            <button disabled={pageNumber === totalPages} onClick={() => setPageNumber(n => n + 1)}>
+
+            <span>{safePageNumber} / {totalPages}</span>
+
+            <button
+              disabled={safePageNumber === totalPages}
+              onClick={() =>
+                setPageNumber(n => Math.min(totalPages, n + 1))
+              }
+            >
               Keyingi →
             </button>
           </div>
@@ -759,14 +844,21 @@ async function loadOrders() {
             <h2>Oshxona ekrani</h2>
             <p>Buyurtmalarni tayyorlash jarayonini kuzating.</p>
           </div>
-          <button className="secondary-button" onClick={loadOrders} disabled={refreshing}>
+
+          <button
+            className="secondary-button"
+            onClick={loadOrders}
+            disabled={refreshing}
+          >
             {refreshing ? 'Yangilanmoqda...' : '↻ Yangilash'}
           </button>
         </div>
 
         <div className="kitchen-columns">
           {['new', 'accepted', 'preparing', 'ready'].map(status => {
-            const list = kitchenOrders.filter(order => order.status === status);
+            const list = kitchenOrders.filter(
+              order => order.status === status
+            );
 
             return (
               <section className="kitchen-column" key={status}>
@@ -781,25 +873,40 @@ async function loadOrders() {
 
                 {list.map(order => (
                   <article className="kitchen-card" key={order.id}>
-                    <span className="order-id">#{String(order.id).slice(0, 8)}</span>
+                    <span className="order-id">
+                      #{String(order.id).slice(0, 8)}
+                    </span>
+
                     <h4>{order.customer_name}</h4>
                     <p>{formatDate(order.created_at)}</p>
+
                     <div className="kitchen-items">
-                      {(Array.isArray(order.products) ? order.products : []).map((item, index) => (
+                      {(Array.isArray(order.products)
+                        ? order.products
+                        : []
+                      ).map((item, index) => (
                         <div key={index}>
-                          {getProductName(item)} <b>× {getProductQty(item)}</b>
+                          {getProductName(item)}
+                          <b>× {getProductQty(item)}</b>
                         </div>
                       ))}
                     </div>
-                    <strong className="kitchen-total">{money(order.total)}</strong>
+
+                    <strong className="kitchen-total">
+                      {money(order.total)}
+                    </strong>
 
                     <select
                       value={order.status}
                       disabled={updatingId === order.id}
-                      onChange={e => updateStatus(order.id, e.target.value)}
+                      onChange={e =>
+                        updateStatus(order.id, e.target.value)
+                      }
                     >
                       {statusOrder.map(value => (
-                        <option key={value} value={value}>{statuses[value]}</option>
+                        <option key={value} value={value}>
+                          {statuses[value]}
+                        </option>
                       ))}
                     </select>
                   </article>
@@ -817,10 +924,16 @@ async function loadOrders() {
 
     orders.forEach(order => {
       const date = new Date(order.created_at);
-      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+      const key = `${date.getFullYear()}-${String(
+        date.getMonth() + 1
+      ).padStart(2, '0')}`;
 
       if (!monthly[key]) {
-        monthly[key] = { count: 0, revenue: 0, delivered: 0 };
+        monthly[key] = {
+          count: 0,
+          revenue: 0,
+          delivered: 0
+        };
       }
 
       monthly[key].count += 1;
@@ -843,14 +956,22 @@ async function loadOrders() {
             <h2>Hisobotlar</h2>
             <p>Tanlangan davr uchun buyurtmalar va tushumlar.</p>
           </div>
-          <button className="secondary-button" onClick={loadOrders} disabled={refreshing}>
+
+          <button
+            className="secondary-button"
+            onClick={loadOrders}
+            disabled={refreshing}
+          >
             {refreshing ? 'Yangilanmoqda...' : '↻ Yangilash'}
           </button>
         </div>
 
         <div className="report-period">
           <label>Hisobot davri</label>
-          <select value={period} onChange={e => setPeriod(e.target.value)}>
+          <select
+            value={period}
+            onChange={e => setPeriod(e.target.value)}
+          >
             <option value="today">Bugun</option>
             <option value="7">Oxirgi 7 kun</option>
             <option value="30">Oxirgi 30 kun</option>
@@ -867,11 +988,20 @@ async function loadOrders() {
           <div className="custom-date-panel">
             <label>
               Boshlanish sanasi
-              <input type="date" value={customStart} onChange={e => setCustomStart(e.target.value)} />
+              <input
+                type="date"
+                value={customStart}
+                onChange={e => setCustomStart(e.target.value)}
+              />
             </label>
+
             <label>
               Tugash sanasi
-              <input type="date" value={customEnd} onChange={e => setCustomEnd(e.target.value)} />
+              <input
+                type="date"
+                value={customEnd}
+                onChange={e => setCustomEnd(e.target.value)}
+              />
             </label>
           </div>
         )}
@@ -881,10 +1011,12 @@ async function loadOrders() {
             <span>Jami buyurtmalar</span>
             <strong>{orders.length}</strong>
           </div>
+
           <div className="metric-card">
             <span>Yetkazilganlar</span>
             <strong>{counts.delivered || 0}</strong>
           </div>
+
           <div className="metric-card metric-revenue">
             <span>Yetkazilgan buyurtmalar tushumi</span>
             <strong>{money(deliveredRevenue)}</strong>
@@ -915,6 +1047,7 @@ async function loadOrders() {
                     <th>Tushum</th>
                   </tr>
                 </thead>
+
                 <tbody>
                   {months.map(([month, info]) => (
                     <tr key={month}>
@@ -943,14 +1076,26 @@ async function loadOrders() {
         />
       )}
 
-      <aside className={`admin-sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
+      <aside
+        className={`admin-sidebar ${
+          mobileMenu ? 'sidebar-open' : ''
+        }`}
+      >
         <div className="sidebar-brand">
           <div className="brand-mark">TG</div>
-          <div>
+
+          <div className="brand-text">
             <strong>TANDIR</strong>
             <span>GO‘SHTI ADMIN</span>
           </div>
-          <button className="mobile-close" onClick={() => setMobileMenu(false)}>×</button>
+
+          <button
+            className="mobile-close"
+            aria-label="Menyuni yopish"
+            onClick={() => setMobileMenu(false)}
+          >
+            ×
+          </button>
         </div>
 
         <div className="sidebar-caption">ASOSIY MENYU</div>
@@ -966,7 +1111,8 @@ async function loadOrders() {
               }}
             >
               <span className="nav-icon">{item.icon}</span>
-              {item.label}
+              <span className="nav-label">{item.label}</span>
+
               {item.id === 'orders' && counts.new > 0 && (
                 <b className="nav-count">{counts.new}</b>
               )}
@@ -982,22 +1128,42 @@ async function loadOrders() {
               <span>Admin hisob</span>
             </div>
           </div>
-          <button className="sidebar-logout" onClick={logout}>↪ Chiqish</button>
+
+          <button className="sidebar-logout" onClick={logout}>
+            ↪ Chiqish
+          </button>
         </div>
       </aside>
 
       <div className="admin-main">
         <header className="main-topbar">
-          <button className="mobile-menu-button" onClick={() => setMobileMenu(true)}>
-            ☰
+          <button
+            className="mobile-menu-button"
+            aria-label="Menyuni ochish"
+            aria-expanded={mobileMenu}
+            onClick={() => setMobileMenu(true)}
+          >
+            <span />
+            <span />
+            <span />
           </button>
+
           <div className="topbar-title">
-            <strong>{navigation.find(item => item.id === page)?.label}</strong>
+            <strong>
+              {navigation.find(item => item.id === page)?.label}
+            </strong>
             <span>Jarqo‘rg‘on Tandir Go‘shti</span>
           </div>
+
           <div className="topbar-right">
             <span className="live-indicator">Tizim faol</span>
-            <button className="topbar-refresh" onClick={loadOrders} disabled={refreshing}>
+
+            <button
+              className="topbar-refresh"
+              aria-label="Buyurtmalarni yangilash"
+              onClick={loadOrders}
+              disabled={refreshing}
+            >
               ↻
             </button>
           </div>
@@ -1005,9 +1171,14 @@ async function loadOrders() {
 
         <main className="admin-content">
           {error && (
-            <div className="admin-alert">
-              {error}
-              <button onClick={() => setError('')}>×</button>
+            <div className="admin-alert" role="alert">
+              <span>{error}</span>
+              <button
+                aria-label="Xabarni yopish"
+                onClick={() => setError('')}
+              >
+                ×
+              </button>
             </div>
           )}
 
@@ -1018,7 +1189,7 @@ async function loadOrders() {
         </main>
 
         <footer className="admin-footer">
-          Tandir Go‘shti boshqaruv tizimi
+          <span>Tandir Go‘shti boshqaruv tizimi</span>
           <span>© {new Date().getFullYear()}</span>
         </footer>
       </div>
