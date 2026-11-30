@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
@@ -5,14 +6,33 @@
   color: #f5f2e9;
   background: #101010;
   font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: dark;
 }
 
 * {
   box-sizing: border-box;
 }
 
-body {
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
   margin: 0;
+}
+
+html {
+  min-width: 320px;
+  background: #101010;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  overflow-x: hidden;
 }
 
 button,
@@ -25,29 +45,47 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+input,
+select {
+  max-width: 100%;
+}
+
 .admin-layout {
+  width: 100%;
   min-height: 100vh;
+  display: flex;
   background: #101010;
   color: #f5f2e9;
 }
 
 .admin-sidebar {
   width: 255px;
+  height: 100vh;
   position: fixed;
   inset: 0 auto 0 0;
-  z-index: 30;
+  z-index: 40;
   display: flex;
   flex-direction: column;
   padding: 23px 16px;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: #171715;
   border-right: 1px solid #30291d;
+  scrollbar-width: thin;
+  scrollbar-color: #514329 #171715;
 }
 
 .sidebar-brand {
+  min-height: 58px;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 5px 27px;
+  padding: 0 5px 20px;
   border-bottom: 1px solid #30291d;
 }
 
@@ -57,12 +95,16 @@ button {
   height: 46px;
   display: grid;
   place-items: center;
-  flex-shrink: 0;
+  flex: 0 0 46px;
   border-radius: 13px;
   background: linear-gradient(145deg, #f1d17b, #b8892e);
   color: #17120a;
   font-size: 18px;
   font-weight: 900;
+}
+
+.brand-text {
+  min-width: 0;
 }
 
 .sidebar-brand strong,
@@ -98,18 +140,19 @@ button {
 }
 
 .sidebar-nav button {
+  width: 100%;
+  min-height: 45px;
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
-  padding: 13px 12px;
+  padding: 11px 12px;
   border: 1px solid transparent;
   border-radius: 9px;
   background: transparent;
   color: #aaa69c;
   text-align: left;
   font-size: 13px;
-  transition: 0.2s;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 
 .sidebar-nav button:hover {
@@ -124,14 +167,20 @@ button {
 }
 
 .nav-icon {
-  width: 20px;
+  width: 22px;
+  flex: 0 0 22px;
   font-size: 19px;
   text-align: center;
 }
 
+.nav-label {
+  min-width: 0;
+  flex: 1;
+}
+
 .nav-count {
-  margin-left: auto;
   min-width: 22px;
+  margin-left: auto;
   padding: 3px 6px;
   border-radius: 20px;
   background: #c99b3c;
@@ -158,6 +207,7 @@ button {
   height: 37px;
   display: grid;
   place-items: center;
+  flex: 0 0 37px;
   border-radius: 50%;
   background: #3a3020;
   color: #f0ca70;
@@ -181,16 +231,24 @@ button {
 
 .sidebar-logout {
   width: 100%;
+  min-height: 40px;
   margin-top: 13px;
-  padding: 11px;
+  padding: 10px;
   border: 1px solid #413326;
   border-radius: 8px;
   background: transparent;
   color: #c9a85d;
   text-align: left;
+  transition: background 0.2s;
+}
+
+.sidebar-logout:hover {
+  background: #302718;
 }
 
 .admin-main {
+  width: calc(100% - 255px);
+  min-width: 0;
   min-height: 100vh;
   margin-left: 255px;
   display: flex;
@@ -198,25 +256,35 @@ button {
 }
 
 .main-topbar {
-  height: 75px;
+  width: 100%;
+  min-height: 75px;
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 30px;
+  gap: 16px;
+  padding: 12px 30px;
   border-bottom: 1px solid #30291d;
-  background: rgba(18, 18, 17, 0.96);
+  background: rgba(18, 18, 17, 0.97);
   backdrop-filter: blur(12px);
+}
+
+.topbar-title {
+  min-width: 0;
+  flex: 1;
 }
 
 .topbar-title strong,
 .topbar-title span {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .topbar-title strong {
+  color: #f5f2e9;
   font-size: 14px;
 }
 
@@ -227,6 +295,7 @@ button {
 }
 
 .topbar-right {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 17px;
@@ -235,13 +304,14 @@ button {
 .live-indicator {
   color: #9ed4a1;
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .live-indicator::before {
   content: '';
-  display: inline-block;
   width: 7px;
   height: 7px;
+  display: inline-block;
   margin-right: 7px;
   border-radius: 50%;
   background: #64bd76;
@@ -249,13 +319,21 @@ button {
 
 .topbar-refresh,
 .mobile-menu-button {
-  width: 37px;
-  height: 37px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
   border: 1px solid #423722;
   border-radius: 9px;
   background: #201e19;
   color: #e5bd62;
-  font-size: 18px;
+  font-size: 19px;
+}
+
+.topbar-refresh:hover,
+.mobile-menu-button:hover {
+  background: #302718;
 }
 
 .mobile-menu-button,
@@ -265,7 +343,8 @@ button {
 
 .admin-content {
   width: 100%;
-  max-width: 1600px;
+  max-width: 1700px;
+  min-width: 0;
   flex: 1;
   margin: 0 auto;
   padding: 30px;
@@ -275,8 +354,12 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 15px;
+  gap: 18px;
   margin-bottom: 25px;
+}
+
+.welcome-row > div {
+  min-width: 0;
 }
 
 .eyebrow {
@@ -290,20 +373,25 @@ button {
   margin: 8px 0 5px;
   color: #f4d58d;
   font-size: clamp(23px, 3vw, 30px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .welcome-row p {
   margin: 0;
   color: #969187;
   font-size: 13px;
+  line-height: 1.5;
 }
 
 .primary-button,
 .secondary-button {
-  padding: 11px 16px;
+  min-height: 40px;
+  padding: 10px 16px;
   border-radius: 8px;
   font-weight: 700;
   font-size: 12px;
+  transition: filter 0.2s, background 0.2s;
 }
 
 .primary-button {
@@ -312,15 +400,19 @@ button {
   color: #1b160d;
 }
 
+.primary-button:hover {
+  filter: brightness(1.08);
+}
+
 .secondary-button {
+  flex: 0 0 auto;
   border: 1px solid #514225;
   background: #201e19;
   color: #e4bf6a;
 }
 
-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.secondary-button:hover {
+  background: #302718;
 }
 
 .dashboard-stats {
@@ -343,6 +435,7 @@ button:disabled {
   display: block;
   color: #a7a094;
   font-size: 11px;
+  line-height: 1.5;
 }
 
 .metric-card strong {
@@ -350,6 +443,7 @@ button:disabled {
   margin: 13px 0 7px;
   color: #f0d18a;
   font-size: clamp(21px, 2.4vw, 29px);
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
@@ -364,10 +458,11 @@ button:disabled {
 }
 
 .metric-revenue strong {
-  font-size: clamp(17px, 2vw, 23px);
+  font-size: clamp(16px, 1.8vw, 23px);
 }
 
 .panel-section {
+  min-width: 0;
   margin-top: 29px;
 }
 
@@ -379,19 +474,26 @@ button:disabled {
   margin-bottom: 15px;
 }
 
+.section-heading > div {
+  min-width: 0;
+}
+
 .section-heading h3 {
   margin: 0;
   color: #f0d18a;
   font-size: 16px;
+  line-height: 1.4;
 }
 
 .section-heading p {
   margin: 5px 0 0;
   color: #858075;
   font-size: 11px;
+  line-height: 1.5;
 }
 
 .text-button {
+  flex: 0 0 auto;
   padding: 8px 0;
   border: 0;
   background: transparent;
@@ -401,6 +503,7 @@ button:disabled {
 }
 
 .chart-card {
+  min-width: 0;
   padding: 20px 20px 12px;
   border: 1px solid #373126;
   border-radius: 12px;
@@ -415,6 +518,7 @@ button:disabled {
 }
 
 .chart-column {
+  min-width: 0;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -430,6 +534,7 @@ button:disabled {
 .chart-track {
   width: 100%;
   max-width: 38px;
+  min-height: 0;
   flex: 1;
   display: flex;
   align-items: flex-end;
@@ -449,12 +554,14 @@ button:disabled {
 .chart-column span {
   color: #8e887d;
   font-size: 10px;
+  white-space: nowrap;
 }
 
 .order-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+  align-items: start;
 }
 
 .order-card {
@@ -463,6 +570,7 @@ button:disabled {
   border: 1px solid #393126;
   border-radius: 12px;
   background: #191917;
+  overflow: hidden;
 }
 
 .order-card-heading {
@@ -472,6 +580,10 @@ button:disabled {
   gap: 10px;
   padding-bottom: 13px;
   border-bottom: 1px solid #332d23;
+}
+
+.order-customer {
+  min-width: 0;
 }
 
 .order-id {
@@ -484,17 +596,22 @@ button:disabled {
   margin: 7px 0 0;
   color: #f2d38b;
   font-size: 17px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .status-pill {
+  max-width: 48%;
+  flex: 0 0 auto;
   padding: 6px 9px;
   border-radius: 6px;
   background: #302b20;
   color: #e9c56d;
   font-size: 10px;
   font-weight: 700;
+  line-height: 1.4;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .status-new {
@@ -533,17 +650,25 @@ button:disabled {
 
 .order-details p {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   margin: 8px 0;
   color: #e0ddd5;
   font-size: 11px;
-  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 
 .order-details p span {
-  flex-shrink: 0;
+  flex: 0 0 auto;
   color: #928a7a;
+}
+
+.order-details p b {
+  min-width: 0;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .order-items {
@@ -566,9 +691,16 @@ button:disabled {
   padding: 4px 0;
   color: #d8d4ca;
   font-size: 11px;
+  line-height: 1.5;
+}
+
+.order-item span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .order-item b {
+  flex: 0 0 auto;
   color: #e5c16d;
 }
 
@@ -587,6 +719,8 @@ button:disabled {
 .order-total strong {
   color: #f0d18a;
   font-size: 15px;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 .order-change label,
@@ -603,6 +737,7 @@ button:disabled {
 .report-period select,
 .custom-date-panel input {
   width: 100%;
+  min-width: 0;
   min-height: 40px;
   padding: 9px 11px;
   border: 1px solid #514329;
@@ -611,6 +746,14 @@ button:disabled {
   background: #22211d;
   color: #f0ece3;
   font-size: 12px;
+}
+
+.order-change select:focus,
+.kitchen-card select:focus,
+.filter-select:focus,
+.report-period select:focus,
+.custom-date-panel input:focus {
+  border-color: #c99b3c;
 }
 
 .order-change small {
@@ -626,8 +769,13 @@ button:disabled {
 }
 
 .order-actions a {
+  min-width: 0;
+  min-height: 40px;
   flex: 1;
-  padding: 11px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px;
   border-radius: 7px;
   background: #c99b3c;
   color: #17120a;
@@ -635,6 +783,7 @@ button:disabled {
   text-decoration: none;
   font-size: 11px;
   font-weight: 800;
+  transition: background 0.2s;
 }
 
 .order-actions a:hover {
@@ -643,12 +792,14 @@ button:disabled {
 
 .filter-panel {
   display: flex;
+  align-items: stretch;
   gap: 12px;
   margin-bottom: 14px;
 }
 
 .search-box {
   min-width: 0;
+  min-height: 43px;
   flex: 1;
   display: flex;
   align-items: center;
@@ -660,13 +811,15 @@ button:disabled {
 }
 
 .search-box span {
+  flex: 0 0 auto;
   color: #d3b66d;
   font-size: 22px;
 }
 
 .search-box input {
   width: 100%;
-  min-height: 43px;
+  min-width: 0;
+  min-height: 41px;
   border: 0;
   outline: 0;
   background: transparent;
@@ -674,8 +827,17 @@ button:disabled {
   font-size: 12px;
 }
 
+.search-box input::placeholder {
+  color: #777166;
+}
+
+.search-box:focus-within {
+  border-color: #c99b3c;
+}
+
 .filter-select {
-  width: 210px;
+  width: 230px;
+  flex: 0 0 230px;
 }
 
 .status-filters {
@@ -684,19 +846,23 @@ button:disabled {
   overflow-x: auto;
   padding: 5px 0 15px;
   margin-bottom: 15px;
+  scrollbar-width: thin;
+  scrollbar-color: #6a5127 #191917;
 }
 
 .status-filters button {
-  flex-shrink: 0;
+  min-height: 38px;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 9px 12px;
   border: 1px solid #413828;
   border-radius: 8px;
   background: #1a1916;
   color: #b9b3a7;
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .status-filters button.selected {
@@ -719,6 +885,7 @@ button:disabled {
 }
 
 .results-heading span {
+  flex: 0 0 auto;
   color: #8d877b;
   font-size: 11px;
 }
@@ -730,6 +897,7 @@ button:disabled {
 }
 
 .custom-date-panel label {
+  min-width: 0;
   flex: 1;
   color: #b9a16d;
   font-size: 11px;
@@ -738,10 +906,12 @@ button:disabled {
 .custom-date-panel input {
   display: block;
   margin-top: 7px;
+  color-scheme: dark;
 }
 
 .pagination {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
   gap: 18px;
@@ -749,7 +919,8 @@ button:disabled {
 }
 
 .pagination button {
-  padding: 10px 14px;
+  min-height: 38px;
+  padding: 9px 14px;
   border: 1px solid #514329;
   border-radius: 8px;
   background: #201e19;
@@ -789,6 +960,7 @@ button:disabled {
   margin: 0;
   color: #898377;
   font-size: 11px;
+  line-height: 1.6;
 }
 
 .compact-empty {
@@ -820,13 +992,16 @@ button:disabled {
 }
 
 .kitchen-column-title h3 {
+  min-width: 0;
   margin: 0;
   color: #e8c979;
   font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .kitchen-column-title span {
   min-width: 23px;
+  flex: 0 0 auto;
   padding: 4px;
   border-radius: 20px;
   background: #3a2d19;
@@ -842,6 +1017,7 @@ button:disabled {
 }
 
 .kitchen-card {
+  min-width: 0;
   margin-top: 11px;
   padding: 12px;
   border: 1px solid #413828;
@@ -859,6 +1035,7 @@ button:disabled {
 .kitchen-card p {
   color: #918a7e;
   font-size: 10px;
+  line-height: 1.5;
 }
 
 .kitchen-items {
@@ -874,9 +1051,15 @@ button:disabled {
   justify-content: space-between;
   gap: 6px;
   padding: 4px 0;
+  line-height: 1.5;
+}
+
+.kitchen-items div:first-child {
+  padding-top: 0;
 }
 
 .kitchen-items b {
+  flex: 0 0 auto;
   color: #e8c979;
   white-space: nowrap;
 }
@@ -886,6 +1069,7 @@ button:disabled {
   margin: 10px 0;
   color: #e8c979;
   font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .kitchen-card select {
@@ -894,7 +1078,8 @@ button:disabled {
 }
 
 .report-period {
-  max-width: 280px;
+  width: 100%;
+  max-width: 300px;
   margin-bottom: 18px;
 }
 
@@ -903,16 +1088,18 @@ button:disabled {
 }
 
 .report-table-wrap {
+  width: 100%;
   overflow-x: auto;
   border: 1px solid #393126;
   border-radius: 11px;
   background: #191917;
+  scrollbar-width: thin;
 }
 
 .report-table {
   width: 100%;
-  border-collapse: collapse;
   min-width: 500px;
+  border-collapse: collapse;
 }
 
 .report-table th,
@@ -921,6 +1108,7 @@ button:disabled {
   border-bottom: 1px solid #332d23;
   text-align: left;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .report-table th {
@@ -939,10 +1127,12 @@ button:disabled {
 }
 
 .admin-footer {
+  min-height: 52px;
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  padding: 18px 30px;
+  padding: 15px 30px;
   border-top: 1px solid #30291d;
   color: #777166;
   font-size: 10px;
@@ -950,6 +1140,7 @@ button:disabled {
 
 .admin-alert {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 17px;
@@ -959,10 +1150,12 @@ button:disabled {
   background: #321e1c;
   color: #ffaaa0;
   font-size: 12px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .admin-alert button {
+  flex: 0 0 auto;
   border: 0;
   background: transparent;
   color: #ffaaa0;
@@ -971,6 +1164,7 @@ button:disabled {
 
 .admin-loading-screen,
 .admin-login-screen {
+  width: 100%;
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -987,6 +1181,11 @@ button:disabled {
   letter-spacing: 3px;
 }
 
+.admin-loading-screen p {
+  color: #999286;
+  font-size: 12px;
+}
+
 .admin-login {
   width: 100%;
   max-width: 390px;
@@ -998,6 +1197,7 @@ button:disabled {
   border-radius: 15px;
   background: #1a1916;
   text-align: left;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
 }
 
 .login-mark {
@@ -1038,19 +1238,38 @@ button:disabled {
   color: white;
 }
 
-.admin-login input:focus,
-.search-box:focus-within,
-.order-change select:focus {
+.admin-login input:focus {
   border-color: #c99b3c;
 }
 
 .admin-error {
   color: #ff9999;
   font-size: 12px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
+.mobile-overlay {
+  display: none;
+}
+
+/* Katta kompyuter va monitorlar */
 @media (min-width: 1500px) {
+  .admin-sidebar {
+    width: 275px;
+    padding-right: 19px;
+    padding-left: 19px;
+  }
+
+  .admin-main {
+    width: calc(100% - 275px);
+    margin-left: 275px;
+  }
+
+  .admin-content {
+    padding: 36px;
+  }
+
   .dashboard-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1058,14 +1277,21 @@ button:disabled {
   .order-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .main-topbar {
+    padding-right: 36px;
+    padding-left: 36px;
+  }
 }
 
+/* Kichik noutbuklar va planshetlar */
 @media (max-width: 1100px) {
   .admin-sidebar {
     width: 220px;
   }
 
   .admin-main {
+    width: calc(100% - 220px);
     margin-left: 220px;
   }
 
@@ -1073,73 +1299,136 @@ button:disabled {
     padding: 23px;
   }
 
-  .kitchen-columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 760px) {
-  .admin-sidebar {
-    width: 270px;
-    transform: translateX(-100%);
-    transition: transform 0.25s ease;
-  }
-
-  .admin-sidebar.sidebar-open {
-    transform: translateX(0);
-  }
-
-  .mobile-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 25;
-    display: block;
-    border: 0;
-    background: rgba(0, 0, 0, 0.65);
-  }
-
-  .mobile-close {
-    display: block;
-    margin-left: auto;
-    border: 0;
-    background: transparent;
-    color: #e5c16d;
-    font-size: 25px;
-  }
-
-  .admin-main {
-    margin-left: 0;
-  }
-
   .main-topbar {
-    height: 65px;
-    padding: 0 15px;
-    gap: 12px;
-  }
-
-  .mobile-menu-button {
-    display: block;
-    flex-shrink: 0;
-  }
-
-  .topbar-title {
-    flex: 1;
-  }
-
-  .topbar-right {
-    gap: 9px;
-  }
-
-  .admin-content {
-    padding: 20px 15px;
+    padding-right: 23px;
+    padding-left: 23px;
   }
 
   .dashboard-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .kitchen-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .order-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Planshet va telefon */
+@media (max-width: 760px) {
+  .admin-sidebar {
+    width: min(300px, 86vw);
+    height: 100dvh;
+    transform: translateX(-105%);
+    transition: transform 0.25s ease;
+    box-shadow: none;
+  }
+
+  .admin-sidebar.sidebar-open {
+    transform: translateX(0);
+    box-shadow: 15px 0 40px rgba(0, 0, 0, 0.45);
+  }
+
+  .mobile-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    display: block;
+    border: 0;
+    background: rgba(0, 0, 0, 0.68);
+  }
+
+  .mobile-close {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    margin-left: auto;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #e5c16d;
+    font-size: 26px;
+  }
+
+  .mobile-close:hover {
+    background: #302718;
+  }
+
+  .admin-main {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0;
+  }
+
+  .main-topbar {
+    min-height: 66px;
+    padding: 10px 15px;
+    gap: 11px;
+  }
+
+  .mobile-menu-button {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    flex: 0 0 40px;
+    padding: 0;
+  }
+
+  .mobile-menu-button span {
+    width: 18px;
+    height: 2px;
+    display: block;
+    flex: 0 0 2px;
+    border-radius: 3px;
+    background: #e5bd62;
+  }
+
+  .topbar-title {
+    flex: 1;
+  }
+
+  .topbar-title strong {
+    font-size: 13px;
+  }
+
+  .topbar-title span {
+    font-size: 10px;
+  }
+
+  .topbar-right {
+    gap: 8px;
+  }
+
+  .topbar-refresh {
+    width: 37px;
+    height: 37px;
+    flex-basis: 37px;
+  }
+
+  .admin-content {
+    padding: 21px 15px;
+  }
+
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
   .order-grid {
     grid-template-columns: 1fr;
+  }
+
+  .kitchen-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .admin-footer {
@@ -1147,33 +1436,78 @@ button:disabled {
   }
 }
 
+/* Kichik telefonlar */
 @media (max-width: 480px) {
+  .main-topbar {
+    min-height: 62px;
+    padding: 8px 11px;
+    gap: 9px;
+  }
+
+  .mobile-menu-button {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+
+  .topbar-title strong {
+    font-size: 12px;
+  }
+
+  .topbar-title span {
+    font-size: 9px;
+  }
+
+  .topbar-right {
+    gap: 7px;
+  }
+
+  .topbar-refresh {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+  }
+
+  .admin-content {
+    padding: 18px 12px;
+  }
+
   .welcome-row {
     align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 19px;
   }
 
   .welcome-row h2 {
-    font-size: 22px;
+    font-size: 21px;
   }
 
   .welcome-row p {
-    max-width: 230px;
+    max-width: 235px;
+    font-size: 11px;
     line-height: 1.5;
   }
 
   .welcome-row > button {
-    flex-shrink: 0;
-    padding: 9px;
+    min-height: 35px;
+    padding: 8px 9px;
     font-size: 10px;
   }
 
+  .eyebrow {
+    font-size: 9px;
+    letter-spacing: 1.2px;
+  }
+
   .dashboard-stats {
-    gap: 9px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .metric-card {
-    min-height: 108px;
-    padding: 13px;
+    min-height: 105px;
+    padding: 12px;
+    border-radius: 10px;
   }
 
   .metric-card span {
@@ -1181,40 +1515,188 @@ button:disabled {
   }
 
   .metric-card strong {
-    font-size: 21px;
+    margin: 10px 0 5px;
+    font-size: 20px;
+  }
+
+  .metric-card small {
+    font-size: 9px;
+  }
+
+  .metric-revenue strong {
+    font-size: 15px;
+  }
+
+  .panel-section {
+    margin-top: 23px;
+  }
+
+  .section-heading h3 {
+    font-size: 14px;
+  }
+
+  .section-heading p {
+    font-size: 10px;
+  }
+
+  .chart-card {
+    padding: 16px 10px 11px;
+  }
+
+  .simple-chart {
+    height: 150px;
+    gap: 6px;
+  }
+
+  .chart-column {
+    gap: 6px;
+  }
+
+  .chart-column span {
+    font-size: 8px;
+  }
+
+  .chart-column strong {
+    font-size: 10px;
+  }
+
+  .chart-track {
+    max-width: 28px;
+  }
+
+  .order-card {
+    padding: 14px;
+  }
+
+  .order-card-heading h3 {
+    font-size: 15px;
+  }
+
+  .status-pill {
+    padding: 5px 7px;
+    font-size: 9px;
+  }
+
+  .order-details p {
+    font-size: 10px;
+  }
+
+  .order-actions {
+    gap: 7px;
+  }
+
+  .order-actions a {
+    min-height: 39px;
+    padding: 9px 5px;
+    font-size: 10px;
   }
 
   .filter-panel {
     flex-direction: column;
+    gap: 9px;
   }
 
   .filter-select {
     width: 100%;
+    min-height: 42px;
+    flex-basis: auto;
+  }
+
+  .search-box {
+    flex: auto;
+    min-height: 42px;
   }
 
   .custom-date-panel {
     flex-direction: column;
+    gap: 10px;
+  }
+
+  .status-filters {
+    margin-right: -12px;
+    padding-right: 12px;
   }
 
   .kitchen-columns {
     grid-template-columns: 1fr;
+    gap: 10px;
   }
 
-  .status-filters {
-    margin-right: -15px;
-    padding-right: 15px;
+  .kitchen-column {
+    padding: 12px;
   }
 
-  .simple-chart {
-    height: 155px;
-    gap: 7px;
+  .report-period {
+    max-width: none;
   }
 
-  .chart-column span {
+  .report-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-footer {
+    padding: 13px 12px;
     font-size: 9px;
   }
 
+  .pagination {
+    gap: 10px;
+  }
+
+  .pagination button {
+    padding: 9px 10px;
+    font-size: 10px;
+  }
+
+  .admin-login {
+    padding: 23px 18px;
+  }
+}
+
+/* Juda tor ekranlar */
+@media (max-width: 360px) {
+  .admin-content {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .welcome-row {
+    flex-direction: column;
+  }
+
+  .welcome-row > button {
+    align-self: flex-start;
+  }
+
+  .dashboard-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  .metric-card {
+    padding: 10px;
+  }
+
+  .metric-card strong {
+    font-size: 18px;
+  }
+
+  .metric-revenue strong {
+    font-size: 14px;
+  }
+
+  .order-actions {
+    flex-direction: column;
+  }
+
+  .order-actions a {
+    width: 100%;
+  }
+
   .live-indicator {
+    width: 9px;
+    height: 9px;
+    overflow: hidden;
     font-size: 0;
   }
 
@@ -1222,5 +1704,40 @@ button:disabled {
     width: 9px;
     height: 9px;
     margin: 0;
+  }
+}
+
+/* Katta oshxona monitorlari */
+@media (min-width: 1500px) {
+  .kitchen-columns {
+    gap: 16px;
+  }
+
+  .kitchen-column {
+    padding: 15px;
+  }
+
+  .kitchen-card {
+    padding: 14px;
+  }
+
+  .kitchen-card h4 {
+    font-size: 15px;
+  }
+
+  .kitchen-items {
+    font-size: 12px;
+  }
+}
+
+/* Harakatni kamaytirish sozlamasi */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
