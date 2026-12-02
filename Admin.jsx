@@ -9,11 +9,12 @@ const STATUS = {
   accepted: 'Qabul qilindi',
   preparing: 'Tayyorlanmoqda',
   ready: 'Tayyor',
+  delivering: 'Yetkazilmoqda',
   delivered: 'Yetkazildi',
   cancelled: 'Bekor qilindi'
 };
 
-const STATUS_ORDER = ['new', 'accepted', 'preparing', 'ready', 'delivered', 'cancelled'];
+const STATUS_ORDER = ['new', 'accepted', 'preparing', 'ready', 'delivering', 'delivered', 'cancelled'];
 const PAGE_SIZE = 12;
 
 const money = value =>
@@ -146,6 +147,36 @@ function getOrderType(order) {
   }
 
   return type || 'Buyurtma';
+}
+
+function getSmsMessage(order) {
+  const customer = order?.customer_name || order?.name || 'mijoz';
+  const orderType = getOrderType(order);
+  const isDelivery = orderType === 'Yetkazib berish';
+
+  const statusMessages = {
+    new: 'Buyurtmangiz qabul qilindi va ko‘rib chiqilmoqda.',
+    accepted: 'Buyurtmangiz tasdiqlandi.',
+    preparing: 'Buyurtmangiz tayyorlanmoqda.',
+    ready: isDelivery
+      ? 'Buyurtmangiz tayyor bo‘ldi. Tez orada yetkazib beramiz.'
+      : 'Buyurtmangiz tayyor bo‘ldi. Olib ketishingiz mumkin.',
+    delivering: 'Buyurtmangiz sizga yetkazib berilmoqda.',
+    delivered: isDelivery
+      ? 'Buyurtmangiz sizga yetkazildi. Xaridingiz uchun rahmat!'
+      : 'Buyurtmangiz olib ketildi. Xaridingiz uchun rahmat!',
+    cancelled: 'Buyurtmangiz bekor qilindi. Noqulaylik uchun uzr so‘raymiz.'
+  };
+
+  const message = statusMessages[order?.status] || 'Buyurtmangiz holati yangilandi.';
+
+  return `Assalomu alaykum, ${customer}! Jarqo‘rg‘on Tandir Go‘shtidan xabar: ${message}`;
+}
+
+function getSmsHref(order, phone) {
+  const smsPhone = String(phone || '').replace(/[^0-9+]/g, '');
+  const message = encodeURIComponent(getSmsMessage(order));
+  return `sms:${smsPhone}?body=${message}`;
 }
 
 export default function Admin() {
@@ -545,10 +576,10 @@ export default function Admin() {
             <>
               <a href={`tel:${phone}`} className="contact-link">Telefon qilish: {phone}</a>
               <a
-                href={`sms:${phone}`}
+                href={getSmsHref(order, phone)}
                 className="contact-link sms-link"
               >
-                SMS yozish
+                SMS tayyorlash
               </a>
             </>
           ) : (
