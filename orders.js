@@ -10,7 +10,7 @@ const CATALOG = {
   cola: { name: 'Coca-Cola', price: 15000 },
   fanta: { name: 'Fanta', price: 15000 },
   suv: { name: 'Mineral suv', price: 7000 },
-  choy: { name: 'Ko‘k choy', price: 12000 }
+  choy: { name: 'Kofe', price: 12000 }
 };
 
 export default async function handler(req, res) {
