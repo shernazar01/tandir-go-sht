@@ -120,7 +120,7 @@ const foods = [
   { id:'cola', category:'ichimliklar', name:'Coca-Cola', ru:'Кока-Кола', en:'Coca-Cola', desc:'Sovuq gazlangan ichimlik, 1 litr', descRu:'Охлаждённый газированный напиток, 1 л', descEn:'Chilled soft drink, 1 litre', price:15000, img:'https://images.unsplash.com/photo-1554866585-cd94860890b7?auto=format&fit=crop&w=1400&q=90' },
   { id:'fanta', category:'ichimliklar', name:'Fanta', ru:'Фанта', en:'Fanta', desc:'Apelsin ta’mli gazlangan ichimlik, 1 litr', descRu:'Газированный напиток со вкусом апельсина, 1 л', descEn:'Orange-flavoured soft drink, 1 litre', price:15000, img:'https://images.unsplash.com/photo-1624517452488-04869289c4ca?auto=format&fit=crop&w=1400&q=90' },
   { id:'suv', category:'ichimliklar', name:'Mineral suv', ru:'Минеральная вода', en:'Mineral water', desc:'Toza ichimlik suvi, 1 litr', descRu:'Питьевая вода, 1 л', descEn:'Drinking water, 1 litre', price:7000, img:'https://images.unsplash.com/photo-1559839914-17ebe0f7b2c8?auto=format&fit=crop&w=1400&q=90' },
-  { id:'choy', category:'ichimliklar', name:'Ko‘k choy', ru:'Зелёный чай', en:'Green tea', desc:'Issiq ko‘k choy, choynak', descRu:'Горячий зелёный чай, чайник', descEn:'Hot green tea, teapot', price:12000, img:'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=1400&q=90' }
+  { id:'choy', category:'ichimliklar', name:'Qahva', ru:'Кофе', en:'Cofee', desc:'Issiq ko‘k choy, choynak', descRu:'Горячий зелёный чай, чайник', descEn:'Hot green tea, teapot', price:12000, img:'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=1400&q=90' }
 ];
 
 const formatPrice = (n, currency = 'so‘m') =>
