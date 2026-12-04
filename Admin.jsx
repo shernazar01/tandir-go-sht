@@ -206,6 +206,9 @@ export default function Admin() {
   const [updatingId, setUpdatingId] = useState(null);
 
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [incomingOrder, setIncomingOrder] = useState(null);
+  const knownOrderIdsRef = useRef(new Set());
+  const ordersInitializedRef = useRef(false);
 
   const playNotificationSound = useCallback(() => {
     const context = audioRef.current;
@@ -283,6 +286,8 @@ export default function Admin() {
       }
 
       setOrders(allOrders);
+      knownOrderIdsRef.current = new Set(allOrders.map(order => order.id));
+      ordersInitializedRef.current = true;
       setLastUpdated(new Date());
     } catch (fetchError) {
       setError(fetchError.message || 'Buyurtmalarni yuklashda xatolik yuz berdi.');
@@ -339,14 +344,13 @@ export default function Admin() {
         payload => {
           const newOrder = payload.new;
 
-          setOrders(previous => {
-            if (previous.some(order => order.id === newOrder.id)) return previous;
-            return [newOrder, ...previous];
-          });
-
+          if (!newOrder?.id || knownOrderIdsRef.current.has(newOrder.id)) return;
+          knownOrderIdsRef.current.add(newOrder.id);
+          setOrders(previous => [newOrder, ...previous.filter(order => order.id !== newOrder.id)]);
           setLastUpdated(new Date());
 
           if (newOrder.status === 'new') {
+            setIncomingOrder(newOrder);
             playNotificationSound();
             setNotice('Yangi buyurtma kelib tushdi!');
           }
@@ -368,10 +372,54 @@ export default function Admin() {
           );
         }
       )
-      .subscribe();
+      .subscribe((status, subscriptionError) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.error('Buyurtmalar jonli ulanishida xatolik:', subscriptionError || status);
+          setError('Jonli buyurtma aloqasi uzildi. Avtomatik tekshirish davom etadi.');
+        }
+      });
 
     return () => {
       supabase.removeChannel(channel);
+    };
+  }, [session, playNotificationSound]);
+
+  // Realtime xabari kechiksa yoki uzilsa, yangi buyurtmalarni davriy tekshiradi.
+  useEffect(() => {
+    if (!session) return;
+
+    let active = true;
+    const checkForNewOrders = async () => {
+      const { data, error: pollError } = await supabase
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (!active || !ordersInitializedRef.current || pollError || !data) return;
+
+      const freshOrders = data.filter(order => !knownOrderIdsRef.current.has(order.id));
+      if (!freshOrders.length) return;
+
+      freshOrders.forEach(order => knownOrderIdsRef.current.add(order.id));
+      setOrders(previous => {
+        const existingIds = new Set(previous.map(order => order.id));
+        return [...freshOrders.filter(order => !existingIds.has(order.id)), ...previous];
+      });
+      setLastUpdated(new Date());
+
+      const newestNewOrder = freshOrders.find(order => order.status === 'new');
+      if (newestNewOrder) {
+        setIncomingOrder(newestNewOrder);
+        playNotificationSound();
+        setNotice('Yangi buyurtma kelib tushdi!');
+      }
+    };
+
+    const interval = window.setInterval(checkForNewOrders, 12000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
     };
   }, [session, playNotificationSound]);
 
@@ -807,6 +855,19 @@ export default function Admin() {
             <div className="alert alert-success">
               {notice}
               <button onClick={() => setNotice('')} aria-label="Yopish">×</button>
+            </div>
+          )}
+
+          {incomingOrder && (
+            <div className="incoming-order-alert" role="alert" aria-live="assertive">
+              <div className="incoming-order-symbol">!</div>
+              <div className="incoming-order-copy">
+                <strong>YANGI BUYURTMA KELDI</strong>
+                <span>{incomingOrder.customer_name || incomingOrder.name || 'Mijoz'} · {money(orderTotal(incomingOrder))}</span>
+                <small>{dateTime(incomingOrder.created_at)}</small>
+              </div>
+              <button className="incoming-order-open" onClick={() => { goTo('orders'); setIncomingOrder(null); }}>Buyurtmani ko‘rish</button>
+              <button className="incoming-order-close" onClick={() => setIncomingOrder(null)} aria-label="Bildirishnomani yopish">×</button>
             </div>
           )}
 
